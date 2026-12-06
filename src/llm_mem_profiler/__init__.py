@@ -6,6 +6,8 @@ out-of-memory from the usage trend, and exposes hooks to free memory before
 a crash occurs.
 """
 
+from .exporter import MetricsExporter
+from .metrics import render_metrics
 from .monitor import Alert, MemoryMonitor
 from .profiler import TaskProfile, profiled, profile_task
 from .report import MemoryReport, build_report, estimate_seconds_to_limit
@@ -29,6 +31,7 @@ __all__ = [
     "Alert",
     "MemoryMonitor",
     "MemoryReport",
+    "MetricsExporter",
     "MockSampler",
     "NVMLSampler",
     "Sampler",
@@ -43,6 +46,7 @@ __all__ = [
     "get_sampler",
     "profiled",
     "profile_task",
+    "render_metrics",
     "MIB",
     "GIB",
     "__version__",

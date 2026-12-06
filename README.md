@@ -41,6 +41,52 @@ llm-mem-profiler watch --backend nvml --json
 
 # Simulated context-heavy task (no GPU required) — watch alerts fire
 llm-mem-profiler demo --total-gib 24 --base-gib 4 --growth 200 --duration 30
+
+# Serve Prometheus metrics for Grafana (loopback only by default)
+llm-mem-profiler export --backend auto --host 127.0.0.1 --port 8000 --interval 0.5
+```
+
+## Grafana / Prometheus exporter
+
+`llm-mem-profiler export` runs the monitor and serves metrics in Prometheus
+text format at `http://127.0.0.1:8000/metrics` (plus `/healthz`). It binds to
+**loopback by default** — keep it that way unless you deliberately put an
+authenticated proxy in front.
+
+Prometheus scrape config:
+
+```yaml
+scrape_configs:
+  - job_name: llm-mem-profiler
+    scrape_interval: 2s
+    static_configs:
+      - targets: ['127.0.0.1:8000']
+```
+
+Exported metrics (prefix `llm_mem_profiler_`):
+
+| Metric | Type | Meaning |
+|--------|------|---------|
+| `vram_used_bytes` / `vram_total_bytes` / `vram_free_bytes` | gauge | current VRAM state |
+| `vram_used_fraction` | gauge | 0..1 utilization |
+| `vram_peak_used_bytes` | gauge | session peak |
+| `vram_growth_bytes_per_second` | gauge | trend (bytes/s) |
+| `vram_seconds_to_limit` | gauge | estimated time to OOM |
+| `samples_total` | counter | samples collected |
+| `alerts_total{level="warning\|critical"}` | counter | threshold alerts |
+| `backend_info{backend="..."}` | gauge | active backend |
+| `up` | gauge | exporter liveness |
+
+In Grafana, graph `llm_mem_profiler_vram_used_fraction` (alert at 0.8/0.92) and
+`llm_mem_profiler_vram_seconds_to_limit` for early OOM warning.
+
+Library form:
+
+```python
+from llm_mem_profiler import MemoryMonitor, MetricsExporter
+
+with MemoryMonitor(backend="auto") as mon, MetricsExporter(mon, port=8000):
+    run_complex_reasoning()   # scraped at http://127.0.0.1:8000/metrics
 ```
 
 ## Library usage
