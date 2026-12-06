@@ -1,0 +1,9 @@
+
+[dev]
+pytest>=7.0
+
+[nvml]
+pynvml>=11.0
+
+[torch]
+torch>=2.0
