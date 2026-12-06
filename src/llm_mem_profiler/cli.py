@@ -19,6 +19,7 @@ import sys
 import time
 from typing import Optional
 
+from .exporter import MetricsExporter
 from .monitor import Alert, MemoryMonitor
 from .report import format_live_line
 from .samplers import GIB, MIB, MockSampler, available_backends, format_bytes, get_sampler
@@ -71,6 +72,18 @@ def build_parser() -> argparse.ArgumentParser:
         help="simulated growth in MiB per second (e.g. 200)",
     )
     demo_p.set_defaults(func=_cmd_demo)
+
+    export_p = sub.add_parser(
+        "export", help="serve Prometheus metrics over HTTP for Grafana/Prometheus"
+    )
+    _add_monitor_args(export_p)
+    export_p.add_argument(
+        "--host",
+        default="127.0.0.1",
+        help="bind address — keep 127.0.0.1 (loopback) unless intentionally exposing metrics",
+    )
+    export_p.add_argument("--port", type=int, default=8000, help="bind port (0 = ephemeral)")
+    export_p.set_defaults(func=_cmd_export)
     return parser
 
 
@@ -189,6 +202,31 @@ def _cmd_demo(args: argparse.Namespace) -> int:
             pass
     if not args.json:
         print("\n--- session summary ---")
+        print(monitor.report().format())
+    return 0
+
+
+def _cmd_export(args: argparse.Namespace) -> int:
+    monitor = MemoryMonitor(
+        backend=args.backend,
+        device_index=args.device,
+        interval=args.interval,
+        warn_threshold=args.warn,
+        critical_threshold=args.critical,
+        on_alert=lambda a: _emit_alert(a, args.json),
+    )
+    exporter = MetricsExporter(monitor, host=args.host, port=args.port)
+    with exporter:
+        print(f"serving Prometheus metrics at {exporter.url} (Ctrl+C to stop)", flush=True)
+        deadline = time.monotonic() + args.duration if args.duration > 0 else None
+        try:
+            while True:
+                if deadline is not None and time.monotonic() >= deadline:
+                    break
+                time.sleep(0.2)
+        except KeyboardInterrupt:
+            pass
+    if monitor.history:
         print(monitor.report().format())
     return 0
 
