@@ -25,7 +25,7 @@ from .samplers import (
     get_sampler,
 )
 
-__version__ = "0.1.0"
+__version__ = "1.0.0"
 
 __all__ = [
     "Alert",
