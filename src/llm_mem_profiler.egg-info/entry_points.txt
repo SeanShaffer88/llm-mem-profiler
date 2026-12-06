@@ -1,0 +1,2 @@
+[console_scripts]
+llm-mem-profiler = llm_mem_profiler.cli:main

@@ -1,2 +1,97 @@
 # llm-mem-profiler
-Monitors real-time VRAM usage during complex reasoning or context-heavy tasks to prevent out-of-memory crashes.
+
+Monitors real-time VRAM usage during complex reasoning or context-heavy local
+model tasks to prevent out-of-memory (OOM) crashes.
+
+It samples VRAM in a background thread, warns you as usage crosses configurable
+thresholds, predicts how long until the GPU runs out of memory based on the
+current growth trend, and gives you an alert hook where you can free memory
+(empty the CUDA cache, truncate context, offload layers) **before** the crash.
+
+## Features
+
+- **Real-time monitoring** of VRAM used/total with a ring-buffer history.
+- **Multiple backends**: NVIDIA NVML (`pynvml`), PyTorch CUDA, or a built-in
+  deterministic simulator (`mock`) that works on machines with no GPU.
+- **Threshold alerts** (warning / critical) delivered to your callback.
+- **OOM prediction**: least-squares trend of usage → estimated seconds to limit.
+- **Task profiling**: context manager / decorator that measures peak, mean and
+  growth of VRAM for a specific reasoning run.
+- **CLI** for live watching and a no-GPU demo.
+
+## Install
+
+```bash
+pip install -e .            # core (stdlib only)
+pip install -e .[nvml]      # + NVIDIA GPU sampling via pynvml
+pip install -e .[torch]     # + sampling via torch.cuda
+```
+
+## CLI
+
+```bash
+# Which VRAM backends are available on this machine?
+llm-mem-profiler backends
+
+# Watch live VRAM usage (Ctrl+C to stop, prints a session summary)
+llm-mem-profiler watch --backend auto --interval 0.5 --warn 0.80 --critical 0.92
+
+# Stream machine-readable samples
+llm-mem-profiler watch --backend nvml --json
+
+# Simulated context-heavy task (no GPU required) — watch alerts fire
+llm-mem-profiler demo --total-gib 24 --base-gib 4 --growth 200 --duration 30
+```
+
+## Library usage
+
+```python
+from llm_mem_profiler import MemoryMonitor, profile_task
+
+# 1. Watch a long reasoning run, freeing memory on critical alerts
+def on_alert(alert):
+    if alert.level == "critical":
+        torch.cuda.empty_cache()          # your OOM-prevention action
+        truncate_context_to_fit()
+
+with MemoryMonitor(backend="auto", interval=0.5,
+                   warn_threshold=0.80, critical_threshold=0.92,
+                   on_alert=on_alert) as mon:
+    run_complex_reasoning()
+
+print(mon.report().format())              # peak / mean / growth / time-to-OOM
+print(mon.estimate_seconds_to_limit())    # seconds until VRAM is exhausted
+
+# 2. Profile a single task
+with profile_task("context-heavy-summarization", backend="auto") as prof:
+    summarize(huge_context)
+print(prof.report().to_dict())
+
+# 3. Decorator form
+@profiled(backend="nvml")
+def chain_of_thought(question):
+    ...
+
+chain_of_thought(q)
+print(chain_of_thought.last_report.peak_fraction)
+```
+
+## Backends
+
+| Backend | Requires | Notes |
+|---------|----------|-------|
+| `nvml`  | `pynvml`, NVIDIA GPU | preferred; direct hardware readings |
+| `torch` | `torch` with CUDA     | uses `torch.cuda.mem_get_info` |
+| `mock`  | nothing               | deterministic simulation for demos/tests |
+| `auto`  | —                     | tries `nvml`, then `torch`, then `mock` |
+
+## Development
+
+```bash
+pip install -e .[dev]
+pytest
+```
+
+## License
+
+MIT — see [LICENSE](LICENSE).
