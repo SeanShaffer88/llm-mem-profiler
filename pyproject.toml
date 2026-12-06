@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "llm-mem-profiler"
-version = "0.1.0"
+version = "1.0.0"
 description = "Monitors real-time VRAM usage during complex reasoning or context-heavy tasks to prevent out-of-memory crashes."
 readme = "README.md"
 license = { file = "LICENSE" }
