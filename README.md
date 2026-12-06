@@ -1,5 +1,8 @@
 # llm-mem-profiler
 
+[![Release](https://img.shields.io/github/v/release/SeanShaffer88/llm-mem-profiler)](https://github.com/SeanShaffer88/llm-mem-profiler/releases)
+[![Python](https://img.shields.io/badge/python-%3E%3D3.9-blue)](pyproject.toml)
+
 Monitors real-time VRAM usage during complex reasoning or context-heavy local
 model tasks to prevent out-of-memory (OOM) crashes.
 
@@ -21,11 +24,24 @@ current growth trend, and gives you an alert hook where you can free memory
 
 ## Install
 
+From the latest release tag (v1.0.0):
+
+```bash
+pip install "llm-mem-profiler @ git+https://github.com/SeanShaffer88/llm-mem-profiler.git@v1.0.0"
+pip install "llm-mem-profiler[nvml] @ git+https://github.com/SeanShaffer88/llm-mem-profiler.git@v1.0.0"   # + NVIDIA GPU sampling
+```
+
+Or from a source checkout:
+
 ```bash
 pip install -e .            # core (stdlib only)
 pip install -e .[nvml]      # + NVIDIA GPU sampling via pynvml
 pip install -e .[torch]     # + sampling via torch.cuda
 ```
+
+## Releases
+
+See the [releases page](https://github.com/SeanShaffer88/llm-mem-profiler/releases) for tagged versions and release notes. Current stable: **v1.0.0**.
 
 ## CLI
 
