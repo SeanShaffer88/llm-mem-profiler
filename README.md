@@ -4,7 +4,7 @@
 [![Python](https://img.shields.io/badge/python-%3E%3D3.9-blue)](pyproject.toml)
 
 Monitors real-time VRAM usage during complex reasoning or context-heavy local
-model tasks to prevent out-of-memory (OOM) crashes.
+model tasks to warn before some out-of-memory (OOM) failures.
 
 It samples VRAM in a background thread, warns you as usage crosses configurable
 thresholds, predicts how long until the GPU runs out of memory based on the
