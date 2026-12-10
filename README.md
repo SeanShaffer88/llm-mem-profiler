@@ -1,5 +1,11 @@
 # llm-mem-profiler
 
+Watch GPU memory use while a local AI model runs, and get warnings as it fills up.
+
+**On this page:** [Start here](#start-here) · [Guide](#help-and-reference)
+
+## Start here
+
 [![Release](https://img.shields.io/github/v/release/SeanShaffer88/llm-mem-profiler)](https://github.com/SeanShaffer88/llm-mem-profiler/releases)
 [![Python](https://img.shields.io/badge/python-%3E%3D3.9-blue)](pyproject.toml)
 
@@ -10,17 +16,6 @@ It samples VRAM in a background thread, warns you as usage crosses configurable
 thresholds, predicts how long until the GPU runs out of memory based on the
 current growth trend, and gives you an alert hook where you can free memory
 (empty the CUDA cache, truncate context, offload layers) **before** the crash.
-
-## Features
-
-- **Real-time monitoring** of VRAM used/total with a ring-buffer history.
-- **Multiple backends**: NVIDIA NVML (`pynvml`), PyTorch CUDA, or a built-in
-  deterministic simulator (`mock`) that works on machines with no GPU.
-- **Threshold alerts** (warning / critical) delivered to your callback.
-- **OOM prediction**: least-squares trend of usage → estimated seconds to limit.
-- **Task profiling**: context manager / decorator that measures peak, mean and
-  growth of VRAM for a specific reasoning run.
-- **CLI** for live watching and a no-GPU demo.
 
 ## Install
 
@@ -39,28 +34,25 @@ pip install -e .[nvml]      # + NVIDIA GPU sampling via pynvml
 pip install -e .[torch]     # + sampling via torch.cuda
 ```
 
+## Help and reference
+
+<details>
+<summary>Usage and troubleshooting</summary>
+
+## Features
+
+- **Real-time monitoring** of VRAM used/total with a ring-buffer history.
+- **Multiple backends**: NVIDIA NVML (`pynvml`), PyTorch CUDA, or a built-in
+  deterministic simulator (`mock`) that works on machines with no GPU.
+- **Threshold alerts** (warning / critical) delivered to your callback.
+- **OOM prediction**: least-squares trend of usage → estimated seconds to limit.
+- **Task profiling**: context manager / decorator that measures peak, mean and
+  growth of VRAM for a specific reasoning run.
+- **CLI** for live watching and a no-GPU demo.
+
 ## Releases
 
 See the [releases page](https://github.com/SeanShaffer88/llm-mem-profiler/releases) for tagged versions and release notes. Current stable: **v1.0.0**.
-
-## CLI
-
-```bash
-# Which VRAM backends are available on this machine?
-llm-mem-profiler backends
-
-# Watch live VRAM usage (Ctrl+C to stop, prints a session summary)
-llm-mem-profiler watch --backend auto --interval 0.5 --warn 0.80 --critical 0.92
-
-# Stream machine-readable samples
-llm-mem-profiler watch --backend nvml --json
-
-# Simulated context-heavy task (no GPU required) — watch alerts fire
-llm-mem-profiler demo --total-gib 24 --base-gib 4 --growth 200 --duration 30
-
-# Serve Prometheus metrics for Grafana (loopback only by default)
-llm-mem-profiler export --backend auto --host 127.0.0.1 --port 8000 --interval 0.5
-```
 
 ## Grafana / Prometheus exporter
 
@@ -147,6 +139,34 @@ print(chain_of_thought.last_report.peak_fraction)
 | `mock`  | nothing               | deterministic simulation for demos/tests |
 | `auto`  | —                     | tries `nvml`, then `torch`, then `mock` |
 
+## License
+
+MIT — see [LICENSE](LICENSE).
+
+</details>
+
+<details>
+<summary>Build, tests and automation</summary>
+
+## CLI
+
+```bash
+# Which VRAM backends are available on this machine?
+llm-mem-profiler backends
+
+# Watch live VRAM usage (Ctrl+C to stop, prints a session summary)
+llm-mem-profiler watch --backend auto --interval 0.5 --warn 0.80 --critical 0.92
+
+# Stream machine-readable samples
+llm-mem-profiler watch --backend nvml --json
+
+# Simulated context-heavy task (no GPU required) — watch alerts fire
+llm-mem-profiler demo --total-gib 24 --base-gib 4 --growth 200 --duration 30
+
+# Serve Prometheus metrics for Grafana (loopback only by default)
+llm-mem-profiler export --backend auto --host 127.0.0.1 --port 8000 --interval 0.5
+```
+
 ## Development
 
 ```bash
@@ -154,6 +174,4 @@ pip install -e .[dev]
 pytest
 ```
 
-## License
-
-MIT — see [LICENSE](LICENSE).
+</details>
